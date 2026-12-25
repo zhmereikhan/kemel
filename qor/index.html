@@ -108,7 +108,7 @@ const KEY="sb_publishable_2v6DTUcUYh4vPeH0_PHfSg_gZ0xx4i_";
 const ERR={PHONE:"Телефон нөмірін толық жазыңыз, мысалы 8 701 123 45 67.",PIN:"Құпиясөз кемінде 6 таңбадан тұрсын.",NAME:"Аты-жөніңізді толық жазыңыз.",
  EXISTS:"Бұл нөмір тіркеліп қойған. «Кіру» бөлімін қолданыңыз.",BUSY:"Растауды күтіп тұрған өтініш тым көп. Кейінірек қайталаңыз.",
  BAD:"Нөмір немесе құпиясөз қате.",LOCKED:"5 рет қате терілді. 15 минуттан соң қайталаңыз.",AUTH:"Қайта кіріңіз.",
- AMOUNT:"Соманы жазыңыз (кемінде 1 000 ₸).",DATE:"Күні дұрыс емес. Соңғы 90 күн ішіндегі күнді таңдаңыз.",TOO_MANY:"Расталмаған 10 жазба тұр. Растауды күтіңіз.",ADMIN:"Бұл тек қор иесіне.",MONTHS:"Мерзімді 1–360 ай аралығында жазыңыз.",PATH:"Файл жолы қате.",OVER:"Бұл сома оның қордағы ақшасынан көп.",GRP:"Топ дұрыс таңдалмаған."};
+ AMOUNT:"Соманы жазыңыз (кемінде 1 000 ₸).",DATE:"Күні дұрыс емес. Соңғы 90 күн ішіндегі күнді таңдаңыз.",TOO_MANY:"Расталмаған 10 жазба тұр. Растауды күтіңіз.",ADMIN:"Бұл тек қор иесіне.",MONTHS:"Мерзімді 1–360 ай аралығында жазыңыз.",PATH:"Файл жолы қате.",OVER:"Бұл сома оның қордағы ақшасынан көп.",GRP:"Топ дұрыс таңдалмаған.",OLDPIN:"Қазіргі құпиясөз қате."};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const GN={teacher:"Ұстаздар",biz:"Кәсіпкерлер"}, G1={teacher:"Ұстаз",biz:"Кәсіпкер"};
@@ -331,6 +331,12 @@ function renderMember(tabsHtml=""){
     <div class="hint" style="text-align:center">${l?`Қазір: ${lvChip(best)} `:"Үйің әлі сызба күйінде. "}${nx?`Келесі кезең — <b>${nx[1]}</b>: ${nx[0]} ай үзбей салу керек${st?`, тағы ${Math.max(1,nx[0]-st)} ай`:""}.`:"Үйің толық салынды. Шаңырағың биік болсын!"}</div></section>`})()}
   <section class="card" style="background:var(--gold-soft);border-color:transparent"><div class="eyebrow">Күннің кеңесі</div><div style="font-size:16px">${esc(tipToday())}</div></section>
   ${A?"":faceCard()}
+  <section class="card"><details><summary style="cursor:pointer;font-weight:600">Құпиясөзді ауыстыру</summary>
+   <form id="cpF" class="card" style="border:none;padding:12px 0 0">
+    <label for="cpOld">Қазіргі құпиясөз<input id="cpOld" type="password" autocomplete="current-password" required></label>
+    <label for="cpNew">Жаңа құпиясөз<input id="cpNew" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label for="cpNew2">Жаңасын қайталаңыз<input id="cpNew2" type="password" autocomplete="new-password" minlength="6" required></label>
+    <button class="pri" type="submit" id="cpBtn">Сақтау</button></form></details></section>
   <section class="card"><h2>Рейтинг</h2><div class="hint">Тек балл көрсетіледі. Кім қанша салғанын ешкім көрмейді.</div>${topList(me.top)}</section>
   <section class="card"><h2>Үй салу кезеңдері</h2><div class="hint">Ай сайын кемінде ${money(me.smin)} үзбей салсаң, үйің кезең-кезеңімен бой көтереді. Бір рет салынған кезең бұзылмайды, ақша қайтарып алса да сақталады.</div>
    <div class="list">${[...LEVELS].reverse().map(([n,t])=>`<div class="li"><span class="grow"><span class="lv lv${LEVELS.find(x=>x[1]===t)[2]}">${t}</span></span><span class="hint">${n} ай үзбей</span>${P&&best>=n?`<span class="pill ok">Салынды</span>`:""}</div>`).join("")}</div></section>
@@ -506,6 +512,9 @@ function render(){
 }
 function bind(){
   bindHomes();
+  $("#cpF")?.addEventListener("submit",async e=>{e.preventDefault();const n=$("#cpNew").value;
+    if(n!==$("#cpNew2").value){toast("Жаңа құпиясөздер сәйкес емес");return}
+    const btn=$("#cpBtn");busy(btn,true);try{await rpc("coop_change_pin",{p_token:token,p_old:$("#cpOld").value,p_new:n});toast("Құпиясөз ауыстырылды");e.target.reset()}catch(err){toast(err.message)}busy(btn,false)});
   $("#rpBtn")?.addEventListener("click",async e=>{const v=$("#rpIn").value.trim();if(v.length<6){toast("Құпиясөз кемінде 6 таңба болсын");return}
     busy(e.currentTarget,true);try{await rpc("coop_reset_pin",{p_token:token,p_member:openMember,p_pin:v});toast("Құпиясөз ауыстырылды. Оны салымшыға айтыңыз");$("#rpIn").value=""}catch(err){toast(err.message)}busy(e.currentTarget,false)});
   document.querySelectorAll("[data-rg]").forEach(b=>b.addEventListener("click",()=>{regGrp=b.dataset.rg;const keep={n:$("#fName")?.value,p:$("#fPhone")?.value};render();if($("#fName"))$("#fName").value=keep.n||"";if($("#fPhone"))$("#fPhone").value=keep.p||""}));
