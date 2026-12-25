@@ -210,7 +210,7 @@ function renderLogin(reg){
     <button class="pri" type="submit" id="authBtn">${reg?"Өтініш жіберу":"Кіру"}</button>
     ${face}
    </form>
-   <div class="hint">${reg?"Тіркелген соң қор иесі өтінішіңді растайды. Содан кейін ғана кіре аласың.":"Face ID алғаш рет құпиясөзбен кіргеннен кейін қосылады."}</div>
+   <div class="hint">${reg?"Тіркелген соң қор иесі өтінішіңді растайды. Содан кейін ғана кіре аласың.":"Face ID алғаш рет құпиясөзбен кіргеннен кейін қосылады. Құпиясөзді ұмытсаңыз, қор иесіне хабарласыңыз: ол жаңасын береді."}</div>
    <button class="link" id="swap">${reg?"Тіркелгенмін, кіремін":"Алғаш рет келдім, тіркелемін"}</button>
   </section>`;
 }
@@ -480,6 +480,7 @@ function renderAdmin(){
     body+=`<section class="card"><h2>Салымшылар · ${list.length}</h2><div class="hint">${GN[viewGrp]} қоры. Біреуіне ақшасын қайтарсаң, атын басып «Қайтарып бердім» деп жаз.</div>${list.length?`<div class="list">${list.map((m,i)=>{const open=openMember===m.id;return `<div style="border-top:1px solid var(--line)">
       <button class="li" data-mem="${m.id}" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 0;width:100%"><span class="place">${i+1}</span><div class="grow"><div class="name">${esc(m.full_name)} ${lvChip(m.best)}</div><div class="hint num">+${esc(m.phone)}</div></div><div style="text-align:right"><b class="num">${pts(m.points)} балл</b><div class="hint num">${pts(m.points-m.bonus)} + ${pts(m.bonus)} бонус</div><div class="hint num">${money(m.total)}</div></div></button>
       ${open?`<div class="card" style="margin-bottom:10px;background:var(--paper)">
+        <div class="row" style="gap:6px"><label for="rpIn" style="flex:1 1 160px">Жаңа құпиясөз (құпиясөзін ұмытса)<input id="rpIn" type="text" minlength="6" autocomplete="off" placeholder="кемінде 6 таңба"></label><button class="small" id="rpBtn" type="button" style="flex:0 0 auto;align-self:end">Құпиясөзді ауыстыру</button></div>
         <button class="small" data-setgrp="${m.id}" data-to="${m.grp==="biz"?"teacher":"biz"}" style="justify-self:start">${armed==="g"+m.id?"Растау: ":""}${G1[m.grp==="biz"?"teacher":"biz"]} тобына ауыстыру</button>
         <div class="hint num">Салғаны ${money(m.contributed)} · қайтарылғаны ${money(m.contributed-m.total)} · қорда ${money(m.total)}</div>
         ${m.withdrawals.length?`<div class="list">${m.withdrawals.map(w=>`<div class="li"><div class="grow"><div class="num" style="font-weight:600">−${money(w.amount)}</div><div class="hint">${fmtD(w.paid_on)}${w.note?" · "+esc(w.note):""}</div></div><button class="small" data-wdel="${w.id}">${armed==="w"+w.id?"Растау":"Өшіру"}</button></div>`).join("")}</div>`:""}
@@ -505,6 +506,8 @@ function render(){
 }
 function bind(){
   bindHomes();
+  $("#rpBtn")?.addEventListener("click",async e=>{const v=$("#rpIn").value.trim();if(v.length<6){toast("Құпиясөз кемінде 6 таңба болсын");return}
+    busy(e.currentTarget,true);try{await rpc("coop_reset_pin",{p_token:token,p_member:openMember,p_pin:v});toast("Құпиясөз ауыстырылды. Оны салымшыға айтыңыз");$("#rpIn").value=""}catch(err){toast(err.message)}busy(e.currentTarget,false)});
   document.querySelectorAll("[data-rg]").forEach(b=>b.addEventListener("click",()=>{regGrp=b.dataset.rg;const keep={n:$("#fName")?.value,p:$("#fPhone")?.value};render();if($("#fName"))$("#fName").value=keep.n||"";if($("#fPhone"))$("#fPhone").value=keep.p||""}));
   document.querySelectorAll("[data-grp]").forEach(b=>b.addEventListener("click",async()=>{viewGrp=b.dataset.grp;try{localStorage.setItem("qor_grp",viewGrp)}catch{};openHome=null;openMember=null;giving=false;await load()}));
   document.querySelectorAll("[data-setgrp]").forEach(b=>b.addEventListener("click",async()=>{const k="g"+b.dataset.setgrp;if(armed!==k){armed=k;render();return}armed=null;
